@@ -18,7 +18,6 @@ It is required to generate:
 #Restrictions
 - Data must be in Spanish.
 - Values must be fictitious.
-- Data must comply with jakarta.validation.constraints.
 
 #Presentation
 - Prints in JSON format to the console before inserting the values.
