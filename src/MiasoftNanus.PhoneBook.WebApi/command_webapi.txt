@@ -1,3 +1,11 @@
+# Dev environment
+## Scalar url
+http://localhost:5300/scalar/
+## Swagger url
+http://localhost:5300/swagger/index.html
+## ReDoc url
+http://localhost:5300/redoc/index.html
+
 # run on Windows
 dotnet run --project src\MiasoftNanus.PhoneBook.WebApi\MiasoftNanus.PhoneBook.WebApi.csproj --launch-profile [ProfileName]
 # run on Windows [ ProfileName = Development, Staging, Production ]
