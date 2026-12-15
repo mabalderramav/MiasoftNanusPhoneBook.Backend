@@ -1,0 +1,758 @@
+# MN-61 endpoint checks for the Rider HTTP Client
+# Run from top to bottom against Development with a disposable database and photo storage.
+# Select a private HTTP Client environment with adminApiKey matching API:TokenAdmin.
+# The photo upload uses the bundled mn61-photo.jpg fixture.
+# If a run stops after creating records, run the relevant Delete requests before starting again.
+
+@baseUrl = http://localhost:5300
+
+### Health
+GET {{baseUrl}}/health
+
+> {%
+    client.test("Health (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(response.body.status === "Healthy", "Expected Healthy status");
+    });
+%}
+
+### Version
+GET {{baseUrl}}/version
+
+> {%
+    client.test("Version (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(typeof response.body.version === "string" && response.body.version.length > 0, "Expected an API version");
+    });
+%}
+
+### API information
+GET {{baseUrl}}/info
+
+> {%
+    client.test("API information (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(response.body.name === "MiasoftNanus PhoneBook API", "Expected the phone book API name");
+    });
+%}
+
+### Runtime status
+GET {{baseUrl}}/status
+
+> {%
+    client.test("Runtime status (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(response.body.status === "Running" && !Number.isNaN(Date.parse(response.body.timestamp)), "Expected Running status with a timestamp");
+    });
+%}
+
+### Development metrics
+GET {{baseUrl}}/metrics
+
+> {%
+    client.test("Development metrics (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(response.body.uptime >= 0 && response.body.threadCount > 0, "Expected process metrics");
+    });
+%}
+
+### Development configuration
+GET {{baseUrl}}/config
+
+> {%
+    client.test("Development configuration (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(response.body.environment === "Development", "Expected the Development environment");
+    });
+%}
+
+### OpenAPI document
+GET {{baseUrl}}/openapi/v1.json
+
+> {%
+    client.test("OpenAPI document (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(response.body.paths["/api/v1/agendas/{id}/photo"], "Expected the agenda photo path in the document");
+    });
+%}
+
+### Create location
+< {%
+    client.global.set("mn61Run", Date.now().toString(36));
+    ["locationId", "workAreaId", "workstationId", "profileId", "userId", "agendaId"].forEach(function (name) {
+        client.global.clear(name);
+    });
+%}
+POST {{baseUrl}}/api/v1/locations/
+Content-Type: application/json
+
+{
+  "code": "MN61-L-{{mn61Run}}",
+  "description": "MN-61 test location"
+}
+
+> {%
+    client.test("Create location (201)", function () {
+        client.assert(response.status === 201, "Expected 201, got " + response.status);
+        client.assert(typeof response.body.id === "string" && response.body.id.length === 36, "Expected a resource ID");
+        client.assert(response.headers.valueOf("Location") === "/api/v1/locations/" + response.body.id, "Expected Location to identify the created resource");
+        client.global.set("locationId", response.body.id);
+    });
+%}
+
+### List locations
+GET {{baseUrl}}/api/v1/locations/
+
+> {%
+    client.test("List locations (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(Array.isArray(response.body) && response.body.some(item => item.id === client.global.get("locationId")), "Expected the created location in the list");
+    });
+%}
+
+### Read location
+GET {{baseUrl}}/api/v1/locations/{{locationId}}
+
+> {%
+    client.test("Read location (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(response.body.id === client.global.get("locationId"), "Expected the created location ID");
+    });
+%}
+
+### Update location
+PUT {{baseUrl}}/api/v1/locations/{{locationId}}
+Content-Type: application/json
+
+{
+  "code": "MN61-L-{{mn61Run}}",
+  "description": "MN-61 updated location"
+}
+
+> {%
+    client.test("Update location (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(response.body.id === client.global.get("locationId"), "Expected the created location ID");
+        client.assert(response.body.description === "MN-61 updated location", "Expected the updated field");
+    });
+%}
+
+### Create work area
+POST {{baseUrl}}/api/v1/work-areas/
+Content-Type: application/json
+
+{
+  "code": "MN61-WA-{{mn61Run}}",
+  "name": "MN-61 work area",
+  "description": "Test work area"
+}
+
+> {%
+    client.test("Create work area (201)", function () {
+        client.assert(response.status === 201, "Expected 201, got " + response.status);
+        client.assert(typeof response.body.id === "string" && response.body.id.length === 36, "Expected a resource ID");
+        client.assert(response.headers.valueOf("Location") === "/api/v1/work-areas/" + response.body.id, "Expected Location to identify the created resource");
+        client.global.set("workAreaId", response.body.id);
+    });
+%}
+
+### List work areas
+GET {{baseUrl}}/api/v1/work-areas/
+
+> {%
+    client.test("List work areas (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(Array.isArray(response.body) && response.body.some(item => item.id === client.global.get("workAreaId")), "Expected the created work area in the list");
+    });
+%}
+
+### Read work area
+GET {{baseUrl}}/api/v1/work-areas/{{workAreaId}}
+
+> {%
+    client.test("Read work area (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(response.body.id === client.global.get("workAreaId"), "Expected the created work area ID");
+    });
+%}
+
+### Update work area
+PUT {{baseUrl}}/api/v1/work-areas/{{workAreaId}}
+Content-Type: application/json
+
+{
+  "code": "MN61-WA-{{mn61Run}}",
+  "name": "MN-61 updated work area",
+  "description": "Test work area"
+}
+
+> {%
+    client.test("Update work area (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(response.body.id === client.global.get("workAreaId"), "Expected the created work area ID");
+        client.assert(response.body.name === "MN-61 updated work area", "Expected the updated field");
+    });
+%}
+
+### Create workstation
+POST {{baseUrl}}/api/v1/workstations/
+Content-Type: application/json
+
+{
+  "code": "MN61-WS-{{mn61Run}}",
+  "name": "MN-61 workstation",
+  "description": "Test workstation",
+  "workAreaId": "{{workAreaId}}"
+}
+
+> {%
+    client.test("Create workstation (201)", function () {
+        client.assert(response.status === 201, "Expected 201, got " + response.status);
+        client.assert(typeof response.body.id === "string" && response.body.id.length === 36, "Expected a resource ID");
+        client.assert(response.headers.valueOf("Location") === "/api/v1/workstations/" + response.body.id, "Expected Location to identify the created resource");
+        client.assert(response.body.workAreaId === client.global.get("workAreaId"), "Expected the created work area relationship");
+        client.global.set("workstationId", response.body.id);
+    });
+%}
+
+### List workstations
+GET {{baseUrl}}/api/v1/workstations/
+
+> {%
+    client.test("List workstations (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(Array.isArray(response.body) && response.body.some(item => item.id === client.global.get("workstationId")), "Expected the created workstation in the list");
+    });
+%}
+
+### Read workstation
+GET {{baseUrl}}/api/v1/workstations/{{workstationId}}
+
+> {%
+    client.test("Read workstation (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(response.body.id === client.global.get("workstationId"), "Expected the created workstation ID");
+        client.assert(response.body.workAreaId === client.global.get("workAreaId"), "Expected the created work area relationship");
+    });
+%}
+
+### Update workstation
+PUT {{baseUrl}}/api/v1/workstations/{{workstationId}}
+Content-Type: application/json
+
+{
+  "code": "MN61-WS-{{mn61Run}}",
+  "name": "MN-61 updated workstation",
+  "description": "Test workstation",
+  "workAreaId": "{{workAreaId}}"
+}
+
+> {%
+    client.test("Update workstation (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(response.body.id === client.global.get("workstationId"), "Expected the created workstation ID");
+        client.assert(response.body.name === "MN-61 updated workstation", "Expected the updated field");
+    });
+%}
+
+### Create profile
+POST {{baseUrl}}/api/v1/profiles/
+Content-Type: application/json
+
+{
+  "profileName": "MN-61 {{mn61Run}}",
+  "description": "Test profile"
+}
+
+> {%
+    client.test("Create profile (201)", function () {
+        client.assert(response.status === 201, "Expected 201, got " + response.status);
+        client.assert(typeof response.body.id === "string" && response.body.id.length === 36, "Expected a resource ID");
+        client.assert(response.headers.valueOf("Location") === "/api/v1/profiles/" + response.body.id, "Expected Location to identify the created resource");
+        client.global.set("profileId", response.body.id);
+    });
+%}
+
+### List profiles
+GET {{baseUrl}}/api/v1/profiles/
+
+> {%
+    client.test("List profiles (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(Array.isArray(response.body) && response.body.some(item => item.id === client.global.get("profileId")), "Expected the created profile in the list");
+    });
+%}
+
+### Read profile
+GET {{baseUrl}}/api/v1/profiles/{{profileId}}
+
+> {%
+    client.test("Read profile (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(response.body.id === client.global.get("profileId"), "Expected the created profile ID");
+    });
+%}
+
+### Update profile
+PUT {{baseUrl}}/api/v1/profiles/{{profileId}}
+Content-Type: application/json
+
+{
+  "profileName": "MN-61 {{mn61Run}}",
+  "description": "MN-61 updated profile"
+}
+
+> {%
+    client.test("Update profile (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(response.body.id === client.global.get("profileId"), "Expected the created profile ID");
+        client.assert(response.body.description === "MN-61 updated profile", "Expected the updated field");
+    });
+%}
+
+### Create user
+POST {{baseUrl}}/api/v1/users/
+Content-Type: application/json
+
+{
+  "firstName": "Smoke",
+  "lastName": "MN61-{{mn61Run}}",
+  "password": "Mn61Fixture!2026",
+  "birthdate": "1990-01-01T00:00:00Z",
+  "email": "mn61-user-{{mn61Run}}@example.com",
+  "address": {
+    "country": "Bolivia",
+    "state": "La Paz",
+    "province": "Murillo",
+    "district": "Centro",
+    "street": "Test Street"
+  },
+  "states": 1,
+  "profileId": "{{profileId}}"
+}
+
+> {%
+    client.test("Create user (201)", function () {
+        client.assert(response.status === 201, "Expected 201, got " + response.status);
+        client.assert(typeof response.body.id === "string" && response.body.id.length === 36, "Expected a resource ID");
+        client.assert(response.headers.valueOf("Location") === "/api/v1/users/" + response.body.id, "Expected Location to identify the created resource");
+        client.assert(response.body.profileId === client.global.get("profileId"), "Expected the created profile relationship");
+        client.assert(!("password" in response.body) && !("passwordHash" in response.body), "Expected a response without password fields");
+        client.global.set("userId", response.body.id);
+    });
+%}
+
+### List users
+GET {{baseUrl}}/api/v1/users/
+
+> {%
+    client.test("List users (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(Array.isArray(response.body) && response.body.some(item => item.id === client.global.get("userId")), "Expected the created user in the list");
+    });
+%}
+
+### Read user
+GET {{baseUrl}}/api/v1/users/{{userId}}
+
+> {%
+    client.test("Read user (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(response.body.id === client.global.get("userId"), "Expected the created user ID");
+        client.assert(response.body.profileId === client.global.get("profileId"), "Expected the created profile relationship");
+        client.assert(!("password" in response.body) && !("passwordHash" in response.body), "Expected a response without password fields");
+    });
+%}
+
+### Update user
+PUT {{baseUrl}}/api/v1/users/{{userId}}
+Content-Type: application/json
+
+{
+  "firstName": "Updated",
+  "lastName": "MN61-{{mn61Run}}",
+  "birthdate": "1990-01-01T00:00:00Z",
+  "email": "mn61-user-{{mn61Run}}@example.com",
+  "address": {
+    "country": "Bolivia",
+    "state": "La Paz",
+    "province": "Murillo",
+    "district": "Centro",
+    "street": "Test Street"
+  },
+  "states": 1,
+  "profileId": "{{profileId}}"
+}
+
+> {%
+    client.test("Update user (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(response.body.id === client.global.get("userId"), "Expected the created user ID");
+        client.assert(response.body.firstName === "Updated", "Expected the updated field");
+        client.assert(!("password" in response.body) && !("passwordHash" in response.body), "Expected a response without password fields");
+    });
+%}
+
+### Create agenda
+POST {{baseUrl}}/api/v1/agendas/
+Content-Type: application/json
+
+{
+  "code": "MN61-A-{{mn61Run}}",
+  "fullName": "MN-61 agenda",
+  "email": "mn61-agenda-{{mn61Run}}@example.com",
+  "enabled": true,
+  "imagePath": null,
+  "directLine": null,
+  "internal": "6100",
+  "corporate": null,
+  "directAccess": null,
+  "workstationId": "{{workstationId}}",
+  "locationId": "{{locationId}}",
+  "userIdCreated": "{{userId}}"
+}
+
+> {%
+    client.test("Create agenda (201)", function () {
+        client.assert(response.status === 201, "Expected 201, got " + response.status);
+        client.assert(typeof response.body.id === "string" && response.body.id.length === 36, "Expected a resource ID");
+        client.assert(response.headers.valueOf("Location") === "/api/v1/agendas/" + response.body.id, "Expected Location to identify the created resource");
+        client.assert(response.body.workstation.id === client.global.get("workstationId"), "Expected the created workstation relationship");
+        client.assert(response.body.location.id === client.global.get("locationId"), "Expected the created location relationship");
+        client.assert(response.body.userCreated.id === client.global.get("userId"), "Expected the created user relationship");
+        client.assert(!("password" in response.body.userCreated) && !("passwordHash" in response.body.userCreated), "Expected a response without password fields");
+        client.global.set("agendaId", response.body.id);
+    });
+%}
+
+### List agendas
+GET {{baseUrl}}/api/v1/agendas/
+
+> {%
+    client.test("List agendas (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(Array.isArray(response.body) && response.body.some(item => item.id === client.global.get("agendaId")), "Expected the created agenda in the list");
+    });
+%}
+
+### Read agenda
+GET {{baseUrl}}/api/v1/agendas/{{agendaId}}
+
+> {%
+    client.test("Read agenda (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(response.body.id === client.global.get("agendaId"), "Expected the created agenda ID");
+        client.assert(response.body.workstation.id === client.global.get("workstationId"), "Expected the created workstation relationship");
+        client.assert(response.body.location.id === client.global.get("locationId"), "Expected the created location relationship");
+        client.assert(response.body.userCreated.id === client.global.get("userId"), "Expected the created user relationship");
+        client.assert(!("password" in response.body.userCreated) && !("passwordHash" in response.body.userCreated), "Expected a response without password fields");
+    });
+%}
+
+### Update agenda
+PUT {{baseUrl}}/api/v1/agendas/{{agendaId}}
+Content-Type: application/json
+
+{
+  "code": "MN61-A-{{mn61Run}}",
+  "fullName": "MN-61 updated agenda",
+  "email": "mn61-agenda-{{mn61Run}}@example.com",
+  "enabled": true,
+  "imagePath": null,
+  "directLine": null,
+  "internal": "6100",
+  "corporate": null,
+  "directAccess": null,
+  "workstationId": "{{workstationId}}",
+  "locationId": "{{locationId}}",
+  "userIdCreated": "{{userId}}"
+}
+
+> {%
+    client.test("Update agenda (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(response.body.id === client.global.get("agendaId"), "Expected the created agenda ID");
+        client.assert(response.body.fullName === "MN-61 updated agenda", "Expected the updated field");
+        client.assert(!("password" in response.body.userCreated) && !("passwordHash" in response.body.userCreated), "Expected a response without password fields");
+    });
+%}
+
+### Reject a blank location code
+POST {{baseUrl}}/api/v1/locations/
+Content-Type: application/json
+
+{
+  "code": " ",
+  "description": "Invalid location"
+}
+
+> {%
+    client.test("Reject a blank location code (400)", function () {
+        client.assert(response.status === 400, "Expected 400, got " + response.status);
+        client.assert(response.body.status === 400 && response.body.title === "LocationErrors.CodeCannotBeNullOrWhitespace" && typeof response.body.detail === "string", "Expected domain ProblemDetails");
+    });
+%}
+
+### Patch user address
+PATCH {{baseUrl}}/api/v1/users/{{userId}}
+Content-Type: application/merge-patch+json
+
+{
+  "address": {
+    "street": "Updated Test Street"
+  }
+}
+
+> {%
+    client.test("Patch user address (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(response.body.address.street === "Updated Test Street" && response.body.address.district === "Centro" && response.body.firstName === "Updated", "Expected the new street and preserved fields");
+        client.assert(!("password" in response.body) && !("passwordHash" in response.body), "Expected a response without password fields");
+    });
+%}
+
+### Reject a short password
+PUT {{baseUrl}}/api/v1/users/{{userId}}/password
+Content-Type: application/json
+
+{
+  "password": "short"
+}
+
+> {%
+    client.test("Reject a short password (400)", function () {
+        client.assert(response.status === 400, "Expected 400, got " + response.status);
+        client.assert(response.body.status === 400 && typeof response.body.title === "string" && typeof response.body.detail === "string", "Expected domain ProblemDetails");
+    });
+%}
+
+### Change user password
+PUT {{baseUrl}}/api/v1/users/{{userId}}/password
+Content-Type: application/json
+
+{
+  "password": "Mn61Fixture!2027"
+}
+
+> {%
+    client.test("Change user password (204)", function () {
+        client.assert(response.status === 204, "Expected 204, got " + response.status);
+    });
+%}
+
+### Patch agenda
+PATCH {{baseUrl}}/api/v1/agendas/{{agendaId}}
+Content-Type: application/merge-patch+json
+
+{
+  "enabled": false,
+  "internal": ""
+}
+
+> {%
+    client.test("Patch agenda (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(response.body.enabled === false && response.body.internal === null && response.body.fullName === "MN-61 updated agenda", "Expected the agenda to be disabled, the extension cleared, and the name preserved");
+    });
+%}
+
+### Reject an unsupported photo extension
+PUT {{baseUrl}}/api/v1/agendas/{{agendaId}}/photo
+Content-Type: multipart/form-data; boundary=mn61-photo
+
+--mn61-photo
+Content-Disposition: form-data; name="photo"; filename="fixture.txt"
+Content-Type: text/plain
+
+MN-61 fixture
+--mn61-photo--
+
+> {%
+    client.test("Reject an unsupported photo extension (400)", function () {
+        client.assert(response.status === 400, "Expected 400, got " + response.status);
+        client.assert(response.body.status === 400 && response.body.title === "AgendaErrors.PhotoInvalidFormat" && typeof response.body.detail === "string", "Expected domain ProblemDetails");
+    });
+%}
+
+### Upload agenda photo
+PUT {{baseUrl}}/api/v1/agendas/{{agendaId}}/photo
+Content-Type: multipart/form-data; boundary=mn61-photo
+
+--mn61-photo
+Content-Disposition: form-data; name="photo"; filename="fixture.jpg"
+Content-Type: image/jpeg
+
+< ./mn61-photo.jpg
+--mn61-photo--
+
+> {%
+    client.test("Upload agenda photo (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(typeof response.body.imagePath === "string" && response.body.imagePath.endsWith(".jpg"), "Expected a stored JPEG path");
+    });
+%}
+
+### Download agenda photo
+GET {{baseUrl}}/api/v1/agendas/{{agendaId}}/photo
+
+> {%
+    client.test("Download agenda photo (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert((response.headers.valueOf("Content-Type") || "").startsWith("image/jpeg"), "Expected a JPEG response");
+    });
+%}
+
+### Reject photo deletion without an admin key
+DELETE {{baseUrl}}/api/v1/agendas/{{agendaId}}/photo
+
+> {%
+    client.test("Reject photo deletion without an admin key (401)", function () {
+        client.assert(response.status === 401, "Expected 401, got " + response.status);
+    });
+%}
+
+### Delete agenda photo
+# @no-log
+DELETE {{baseUrl}}/api/v1/agendas/{{agendaId}}/photo
+X-Api-Key: {{adminApiKey}}
+
+> {%
+    client.test("Delete agenda photo (204)", function () {
+        client.assert(response.status === 204, "Expected 204, got " + response.status);
+    });
+%}
+
+### Read deleted agenda photo
+GET {{baseUrl}}/api/v1/agendas/{{agendaId}}/photo
+
+> {%
+    client.test("Read deleted agenda photo (404)", function () {
+        client.assert(response.status === 404, "Expected 404, got " + response.status);
+        client.assert(response.body.status === 404 && response.body.title === "AgendaErrors.PhotoNotFound" && typeof response.body.detail === "string", "Expected domain ProblemDetails");
+    });
+%}
+
+### Reject agenda deletion without an admin key
+DELETE {{baseUrl}}/api/v1/agendas/{{agendaId}}
+
+> {%
+    client.test("Reject agenda deletion without an admin key (401)", function () {
+        client.assert(response.status === 401, "Expected 401, got " + response.status);
+    });
+%}
+
+### Delete agenda
+# @no-log
+DELETE {{baseUrl}}/api/v1/agendas/{{agendaId}}
+X-Api-Key: {{adminApiKey}}
+
+> {%
+    client.test("Delete agenda (204)", function () {
+        client.assert(response.status === 204, "Expected 204, got " + response.status);
+    });
+%}
+
+### Read deleted agenda
+GET {{baseUrl}}/api/v1/agendas/{{agendaId}}
+
+> {%
+    client.test("Read deleted agenda (404)", function () {
+        client.assert(response.status === 404, "Expected 404, got " + response.status);
+        client.assert(response.body.status === 404 && typeof response.body.title === "string" && typeof response.body.detail === "string", "Expected domain ProblemDetails");
+    });
+%}
+
+### Delete user
+DELETE {{baseUrl}}/api/v1/users/{{userId}}
+
+> {%
+    client.test("Delete user (204)", function () {
+        client.assert(response.status === 204, "Expected 204, got " + response.status);
+    });
+%}
+
+### Read deleted user
+GET {{baseUrl}}/api/v1/users/{{userId}}
+
+> {%
+    client.test("Read deleted user (404)", function () {
+        client.assert(response.status === 404, "Expected 404, got " + response.status);
+        client.assert(response.body.status === 404 && typeof response.body.title === "string" && typeof response.body.detail === "string", "Expected domain ProblemDetails");
+    });
+%}
+
+### Delete profile
+DELETE {{baseUrl}}/api/v1/profiles/{{profileId}}
+
+> {%
+    client.test("Delete profile (204)", function () {
+        client.assert(response.status === 204, "Expected 204, got " + response.status);
+    });
+%}
+
+### Read deleted profile
+GET {{baseUrl}}/api/v1/profiles/{{profileId}}
+
+> {%
+    client.test("Read deleted profile (404)", function () {
+        client.assert(response.status === 404, "Expected 404, got " + response.status);
+        client.assert(response.body.status === 404 && typeof response.body.title === "string" && typeof response.body.detail === "string", "Expected domain ProblemDetails");
+    });
+%}
+
+### Delete workstation
+DELETE {{baseUrl}}/api/v1/workstations/{{workstationId}}
+
+> {%
+    client.test("Delete workstation (204)", function () {
+        client.assert(response.status === 204, "Expected 204, got " + response.status);
+    });
+%}
+
+### Read deleted workstation
+GET {{baseUrl}}/api/v1/workstations/{{workstationId}}
+
+> {%
+    client.test("Read deleted workstation (404)", function () {
+        client.assert(response.status === 404, "Expected 404, got " + response.status);
+        client.assert(response.body.status === 404 && typeof response.body.title === "string" && typeof response.body.detail === "string", "Expected domain ProblemDetails");
+    });
+%}
+
+### Delete work area
+DELETE {{baseUrl}}/api/v1/work-areas/{{workAreaId}}
+
+> {%
+    client.test("Delete work area (204)", function () {
+        client.assert(response.status === 204, "Expected 204, got " + response.status);
+    });
+%}
+
+### Read deleted work area
+GET {{baseUrl}}/api/v1/work-areas/{{workAreaId}}
+
+> {%
+    client.test("Read deleted work area (404)", function () {
+        client.assert(response.status === 404, "Expected 404, got " + response.status);
+        client.assert(response.body.status === 404 && typeof response.body.title === "string" && typeof response.body.detail === "string", "Expected domain ProblemDetails");
+    });
+%}
+
+### Delete location
+DELETE {{baseUrl}}/api/v1/locations/{{locationId}}
+
+> {%
+    client.test("Delete location (204)", function () {
+        client.assert(response.status === 204, "Expected 204, got " + response.status);
+    });
+%}
+
+### Read deleted location
+GET {{baseUrl}}/api/v1/locations/{{locationId}}
+
+> {%
+    client.test("Read deleted location (404)", function () {
+        client.assert(response.status === 404, "Expected 404, got " + response.status);
+        client.assert(response.body.status === 404 && typeof response.body.title === "string" && typeof response.body.detail === "string", "Expected domain ProblemDetails");
+    });
+%}

@@ -148,7 +148,7 @@ _TeamCity*
 .axoCover/*
 !.axoCover/settings.json
 
-# Coverlet is a free, cross platform Code Coverage Tool
+# Coverlet is a free, cross-platform Code Coverage Tool
 coverage*.json
 coverage*.xml
 coverage*.info
@@ -169,7 +169,7 @@ AutoTest.Net/
 # Web workbench (sass)
 .sass-cache/
 
-# Installshield output folder
+# InstallShield output folder
 [Ee]xpress/
 
 # DocProject is a documentation generator add-in
@@ -188,7 +188,7 @@ publish/
 # Publish Web Output
 *.[Pp]ublish.xml
 *.azurePubxml
-# Note: Comment the next line if you want to checkin your web deploy settings,
+# Note: Comment the next line if you want to check in your web deploy settings,
 # but database connection strings (with potential passwords) will be unencrypted
 *.pubxml
 *.publishproj
@@ -358,10 +358,10 @@ ASALocalRun/
 # MSBuild Binary and Structured Log
 *.binlog
 
-# NVidia Nsight GPU debugger configuration file
+# Nvidia Nsight GPU debugger configuration file
 *.nvuser
 
-# MFractors (Xamarin productivity tool) working folder
+# MFactors (Xamarin productivity tool) working folder
 .mfractor/
 
 # Local History for Visual Studio
@@ -370,13 +370,13 @@ ASALocalRun/
 # Visual Studio History (VSHistory) files
 .vshistory/
 
-# BeatPulse healthcheck temp database
+# BeatPulse health check temp database
 healthchecksdb
 
 # Backup folder for Package Reference Convert tool in Visual Studio 2017
 MigrationBackup/
 
-# Ionide (cross platform F# VS Code tools) working folder
+# Ionide (cross-platform F# VS Code tools) working folder
 .ionide/
 
 # Fody - auto-generated XML schema
@@ -485,3 +485,6 @@ $RECYCLE.BIN/
 
 # Local file storage (MNPB-139)
 /src/MiasoftNanus.PhoneBook.WebApi/Storage/
+
+# Local Rider HTTP Client credentials
+http-client.private.env.json
