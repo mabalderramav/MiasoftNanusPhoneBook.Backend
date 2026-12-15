@@ -22,6 +22,7 @@ and the users and profiles that administer the directory.
 - [Domain model](#domain-model)
 - [Request flow](#request-flow)
 - [Getting started](#getting-started)
+  - [Run endpoint checks](#run-endpoint-checks)
 - [Configuration](#configuration)
 - [Database migrations](#database-migrations)
 - [API reference](#api-reference)
@@ -208,13 +209,38 @@ dotnet run --project ./src/MiasoftNanus.PhoneBook.WebApi/MiasoftNanus.PhoneBook.
   -- --ConnectionStrings:DefaultConnection='<connection string>'
 ```
 
-| Profile     | HTTP                    | HTTPS                    |
-|-------------|-------------------------|--------------------------|
-| Development | `http://localhost:5300` | `https://localhost:5301` |
-| Staging     | `http://localhost:5302` | `https://localhost:5303` |
-| Production  | `http://localhost:5304` | `https://localhost:5305` |
+| Profile     | URL                     |
+|-------------|-------------------------|
+| Development | `http://localhost:5300` |
+| Staging     | `http://localhost:5302` |
+| Production  | `http://localhost:5304` |
 
 In Development the OpenAPI document is available at `/openapi/v1.json`, and migrations are applied automatically.
+
+### Run endpoint checks
+
+[phonebook.http](src/MiasoftNanus.PhoneBook.WebApi/phonebook.http) runs 55 checks in Rider's HTTP Client. It covers
+health and OpenAPI, CRUD, user password changes, agenda photo upload and deletion, and expected error responses.
+
+1. Start the Development profile at `http://localhost:5300` with a disposable PostgreSQL database and a temporary
+   `FileStorage:RootPath`.
+2. Create `http-client.private.env.json` beside `phonebook.http` with a `dev` environment. Set `adminApiKey` to
+   the same value as `API:TokenAdmin` in the running API. Git ignores this private file.
+
+   ```json
+   {
+     "dev": {
+       "adminApiKey": "<local development admin key>"
+     }
+   }
+   ```
+
+3. Select `dev` in Rider and choose **Run All Requests** in `phonebook.http`. The upload uses the bundled
+   [JPEG fixture](src/MiasoftNanus.PhoneBook.WebApi/mn61-photo.jpg).
+
+Each full run creates and removes its own records. If a run stops early, use the captured IDs to run the cleanup
+requests before starting another run. If an admin delete returns `401`, check the selected Rider environment and
+confirm its key matches the running API before retrying to delete.
 
 ## Configuration
 
@@ -223,7 +249,7 @@ In Development the OpenAPI document is available at `/openapi/v1.json`, and migr
 | `ConnectionStrings:DefaultConnection`  | user-secrets / env / CLI       | PostgreSQL connection string                         |
 | `FileStorage:RootPath`                 | `appsettings.json`             | Root folder for uploaded files (default `Storage`)   |
 | `API:Timeout`, `API:BaseUrl`           | `appsettings.{Environment}.json` | Bound to `ApiConfig`                               |
-| `API:Token`                            | user-secrets                   | Bound to `ApiConfig.Token`                           |
+| `API:TokenAdmin`                       | user-secrets / env             | Admin `X-Api-Key` for agenda and photo deletion       |
 
 Logs are written to the console and to `logs/log.txt` under the application's base directory.
 

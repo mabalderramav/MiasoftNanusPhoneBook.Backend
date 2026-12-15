@@ -31,6 +31,9 @@ dotnet ef database update       -p src/MiasoftNanus.PhoneBook.Infrastructure/ -s
 ```
 
 - There is **no test project** yet. Check your work by running `dotnet build` with **zero new warnings**.
+- For endpoint changes, update the affected checks in [phonebook.http](src/MiasoftNanus.PhoneBook.WebApi/phonebook.http).
+  Run them in Rider against a disposable Development database and temporary photo storage. See
+  [Run endpoint checks](README.md#run-endpoint-checks) for the private HTTP Client environment setup.
 - The connection string (`ConnectionStrings:DefaultConnection`) is **not** committed. It comes from
   user-secrets, environment variables or the CLI. Never write secrets into `appsettings*.json`.
 - In Development, pending migrations are **applied automatically at startup** (`MigrateDatabaseAsync`).
@@ -130,7 +133,7 @@ Dependencies point inward: `WebApi → Infrastructure → Application → Domain
   write one when asked to plan.
 - Commit and PR titles: `<TICKET> <Layer> - <short description>`, for example
   `MN-19 WebApi - Add Cors basic configuration`.
-- Don't commit `bin/`, `obj/`, `logs/`, `Storage/` (uploaded files) or secrets.
+- Don't commit `bin/`, `obj/`, `logs/`, `Storage/` (uploaded files), `http-client.private.env.json`, or secrets.
 - Command snippets: `global_command.txt` and the `*_command.txt` file in each project.
 
 ## Gotchas
