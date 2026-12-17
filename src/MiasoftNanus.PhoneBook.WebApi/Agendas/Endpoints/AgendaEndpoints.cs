@@ -77,8 +77,8 @@ public static class AgendaEndpoints
             .WithSummary("Get agenda photo")
             .WithDescription(
                 "Downloads the agenda photo. The content type is taken from the stored file extension.")
-            .Produces(StatusCodes.Status200OK, typeof(Stream), contentType: "image/jpeg",
-                additionalContentTypes: ["image/png", "image/webp", "application/octet-stream"])
+            .Produces<Stream>(StatusCodes.Status200OK, "image/jpeg",
+                "image/png", "image/webp", "application/octet-stream")
             .ProducesProblem(StatusCodes.Status404NotFound);
         agendaGroup.MapDelete($"/{{id:guid}}/photo", DeletePhotoAgenda)
             .WithSummary("Delete agenda photo")
