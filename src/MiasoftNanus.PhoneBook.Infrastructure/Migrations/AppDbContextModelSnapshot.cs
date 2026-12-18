@@ -17,7 +17,7 @@ namespace MiasoftNanus.PhoneBook.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.12")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -104,6 +104,9 @@ namespace MiasoftNanus.PhoneBook.Infrastructure.Migrations
 
                     b.HasIndex("WorkstationId")
                         .HasDatabaseName("ix_agendas_workstation_id");
+
+                    b.HasIndex("FullName", "Id")
+                        .HasDatabaseName("ix_agendas_full_name_id");
 
                     b.ToTable("agendas", (string)null);
                 });

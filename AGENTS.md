@@ -67,6 +67,8 @@ Dependencies point inward: `WebApi → Infrastructure → Application → Domain
   (for example `LocationErrors.CodeCannotBeNullOrWhitespace`). Error codes use the format `"<Aggregate>Errors.<Name>"`.
 - Validation lives in the entity (`private static Result Validate(...)`). Value objects: `Email`, `Password`,
   `Username`, `Address`.
+- Pagination types live in `Abstractions/Pagination`: `PageRequest` (`Create` adjusts invalid values, max page size
+  100) and `PagedResult<T>`.
 
 ### Application (CQRS)
 - Use cases live in `UseCases/Commands/<Name>/` and `UseCases/Queries/<Name>/`. Each folder holds a
@@ -85,6 +87,8 @@ Dependencies point inward: `WebApi → Infrastructure → Application → Domain
 ### Infrastructure
 - One `<Aggregate>Configuration` (EF mapping) and one `<Aggregate>Repository` per aggregate. Use
   `Shared/Repositories/CrudRepository` as the base.
+- For paged queries, order by a unique key (add `.ThenBy(x => x.Id)` if needed) and call `ToPagedResultAsync`
+  (`Shared/Repositories/PaginationQueryableExtensions`). Add an index that matches the order.
 - If you change the schema, **add a migration** (see Commands). Never edit an existing migration that has
   already been applied.
 
@@ -101,6 +105,8 @@ Dependencies point inward: `WebApi → Infrastructure → Application → Domain
   `CreateBadRequestProblemDetails`, `CreateNotFoundProblemDetails`, or
   `ToErrorResult(result, notFoundErrors...)` (404 if the error is in the list, otherwise 400).
   Do not return raw `Error` objects.
+- Paged lists take `int? page, int? pageSize` and return `PagedResponseDto<TDto>`, mapped with `ToPagedDto(...)`. An
+  empty page is `200`, not `404`. Only `GET /api/v1/agendas` is paged so far. Use it as the reference (spec: `MN-62`).
 - DTOs go in `Dtos/`. Mapping is done with hand-written extension methods in `Mappers/` (`ToDto()`,
   `ToEntity()`, ...). There is no AutoMapper.
 - Cross-cutting setup goes in `Extensions/App*BuilderExtensions.cs` and is called from `Program.cs`. Keep
