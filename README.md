@@ -80,6 +80,7 @@ The core of the system. Pure C#, no external dependencies.
   - `Entity` (Id + domain events), `IDomainEvent`, `INotification`, `INotificationHandler`, `IPublisher`
   - `Result` / `Result<T>` and `Error` – operations return results instead of throwing exceptions
   - `IGenericRepository`, `IUnitOfWork`, `Services/ICrudService`
+  - `Pagination/PageRequest` and `Pagination/PagedResult<T>` – a valid page request, and one page with its metadata
 - **One folder per aggregate** (`Agendas`, `Locations`, `Profiles`, `Users`, `WorkAreas`, `Workstations`), each with:
   - `Entities/` – the aggregate with private setters and factory methods (`Create`, `Update`, `Patch`)
   - `Errors/` – the typed errors of the aggregate (e.g. `AgendaErrors.PhotoNotFound`)
@@ -118,6 +119,7 @@ Technical implementations of the Domain and Application contracts.
 - **`AppDbContext`** – EF Core context; also implements `IUnitOfWork`.
 - **Per aggregate**: `<Aggregate>Configuration` (EF Core entity mapping) and `<Aggregate>Repository`.
 - **`Shared/Repositories/CrudRepository`** – generic base repository.
+- **`Shared/Repositories/PaginationQueryableExtensions`** – runs an ordered query for one page and its total count.
 - **`Abstractions/`**:
   - `Security/PasswordHasher` – hashes passwords with ASP.NET Core Identity's hasher
   - `Storage/LocalFileStorage` + `FileStorageOptions` – saves files with generated names, and refuses paths
@@ -312,7 +314,7 @@ Same CRUD shape for each resource: `/profiles`, `/locations`, `/work-areas`, `/w
 
 | Verb   | Route                  | Description                                                                  |
 |--------|------------------------|------------------------------------------------------------------------------|
-| GET    | `/agendas`             | List all (with embedded workstation, location and creator)                   |
+| GET    | `/agendas?page=1&pageSize=10` | List by page, ordered by full name (max 100 per page), with embedded workstation, location and creator |
 | GET    | `/agendas/{id}`        | Get by id                                                                    |
 | POST   | `/agendas`             | Create                                                                       |
 | PUT    | `/agendas/{id}`        | Full update                                                                  |

@@ -25,6 +25,8 @@ public class AgendaConfiguration : IEntityTypeConfiguration<Agenda>
         builder.Property(a => a.FullName)
             .IsRequired()
             .HasMaxLength(200);
+        // Matches the order of the paged list: FullName, then Id to make the order unique.
+        builder.HasIndex(a => new { a.FullName, a.Id });
         builder.Property(a => a.Email)
             .HasConversion
             (

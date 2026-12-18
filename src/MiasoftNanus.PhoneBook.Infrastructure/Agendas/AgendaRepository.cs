@@ -1,3 +1,4 @@
+using MiasoftNanus.PhoneBook.Domain.Abstractions.Pagination;
 using MiasoftNanus.PhoneBook.Domain.Agendas.Entities;
 using MiasoftNanus.PhoneBook.Domain.Agendas.Repositories;
 using MiasoftNanus.PhoneBook.Infrastructure.Shared.Repositories;
@@ -28,6 +29,16 @@ public class AgendaRepository(AppDbContext appDbContext) : CrudRepository<Agenda
     public async Task<ICollection<Agenda>> GetAllWithDetailsAsync(CancellationToken cancellationToken = default)
     {
         return await WithDetails().ToListAsync(cancellationToken);
+    }
+
+    public async Task<PagedResult<Agenda>> GetPagedWithDetailsAsync(
+        PageRequest pageRequest,
+        CancellationToken cancellationToken = default)
+    {
+        return await WithDetails()
+            .OrderBy(a => a.FullName)
+            .ThenBy(a => a.Id)
+            .ToPagedResultAsync(pageRequest, cancellationToken);
     }
 
     public async Task LoadDetailsAsync(Agenda agenda, CancellationToken cancellationToken = default)

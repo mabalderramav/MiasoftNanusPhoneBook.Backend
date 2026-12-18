@@ -8,8 +8,10 @@ using MiasoftNanus.PhoneBook.Application.Agendas.UseCases.Commands.UpdateAgenda;
 using MiasoftNanus.PhoneBook.Application.Agendas.UseCases.Commands.UploadPhotoAgenda;
 using MiasoftNanus.PhoneBook.Application.Agendas.UseCases.Queries.GetAgendaAll;
 using MiasoftNanus.PhoneBook.Application.Agendas.UseCases.Queries.GetAgendaById;
+using MiasoftNanus.PhoneBook.Application.Agendas.UseCases.Queries.GetAgendaPaged;
 using MiasoftNanus.PhoneBook.Application.Agendas.UseCases.Queries.GetPhotoAgenda;
 using MiasoftNanus.PhoneBook.Domain.Abstractions;
+using MiasoftNanus.PhoneBook.Domain.Abstractions.Pagination;
 using MiasoftNanus.PhoneBook.Domain.Agendas.Entities;
 using MiasoftNanus.PhoneBook.Domain.Agendas.Services;
 
@@ -69,6 +71,13 @@ public class AgendaService(IDispatcher dispatcher)
     protected override ICommand<Result> BuildDeleteCommand(Guid id)
     {
         return new DeleteAgendaCommand(id);
+    }
+
+    public Task<Result<PagedResult<Agenda>>> GetPagedAsync(
+        PageRequest pageRequest,
+        CancellationToken cancellationToken = default)
+    {
+        return Dispatcher.SendQueryAsync(new GetAgendaPagedQuery(pageRequest), cancellationToken);
     }
 
     public Task<Result<Agenda>> PatchAsync(Guid id, AgendaPatchData data, CancellationToken cancellationToken = default)

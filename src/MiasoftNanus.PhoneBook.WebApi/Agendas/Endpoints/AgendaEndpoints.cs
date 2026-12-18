@@ -1,9 +1,12 @@
+using MiasoftNanus.PhoneBook.Domain.Abstractions.Pagination;
 using MiasoftNanus.PhoneBook.Domain.Agendas.Errors;
 using MiasoftNanus.PhoneBook.Domain.Agendas.Services;
 using MiasoftNanus.PhoneBook.WebApi.Agendas.Dtos;
 using MiasoftNanus.PhoneBook.WebApi.Agendas.Mappers;
 using MiasoftNanus.PhoneBook.WebApi.Config;
 using MiasoftNanus.PhoneBook.WebApi.Shared;
+using MiasoftNanus.PhoneBook.WebApi.Shared.Dtos;
+using MiasoftNanus.PhoneBook.WebApi.Shared.Mappers;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Extensions.Options;
@@ -27,10 +30,14 @@ public static class AgendaEndpoints
             .WithTags("Agendas")
             .WithDescription("Endpoints for managing agendas and their photos.");
         agendaGroup.MapGet("/", GetAgendaAll)
-            .WithSummary("Get all agendas")
-            .WithDescription("Gets all agendas.")
-            .Produces<IEnumerable<AgendaDto>>()
-            .ProducesProblem(StatusCodes.Status404NotFound);
+            .WithSummary("Get agendas by page")
+            .WithDescription(
+                "Gets one page of agendas ordered by full name, with the total number of records and pages. " +
+                $"'page' starts at {PageRequest.DefaultPage} (default). 'pageSize' defaults to " +
+                $"{PageRequest.DefaultPageSize}, with a maximum of {PageRequest.MaxPageSize}. Out-of-range values " +
+                "are adjusted, and a page past the last one returns an empty 'data' array.")
+            .Produces<PagedResponseDto<AgendaDto>>()
+            .ProducesProblem(StatusCodes.Status400BadRequest);
         agendaGroup.MapGet($"/{{id:guid}}", GetAgendaById)
             .WithSummary("Get agenda by ID")
             .WithDescription("Gets an agenda by its ID.")
@@ -90,14 +97,16 @@ public static class AgendaEndpoints
     }
 
     private static async Task<IResult> GetAgendaAll(
+        int? page,
+        int? pageSize,
         IAgendaService agendaService,
         CancellationToken cancellationToken)
     {
-        var result = await agendaService.GetAllAsync(cancellationToken);
+        var result = await agendaService.GetPagedAsync(PageRequest.Create(page, pageSize), cancellationToken);
         if (result.IsFailure)
-            return TypedResults.NotFound(ProblemDetailsHelper.CreateNotFoundProblemDetails(result));
+            return TypedResults.BadRequest(ProblemDetailsHelper.CreateBadRequestProblemDetails(result));
 
-        return TypedResults.Ok(result.Value.ToDto());
+        return TypedResults.Ok(result.Value.ToPagedDto(agenda => agenda.ToDto()));
     }
 
     private static async Task<IResult> GetAgendaById(

@@ -1,4 +1,5 @@
 using MiasoftNanus.PhoneBook.Domain.Abstractions;
+using MiasoftNanus.PhoneBook.Domain.Abstractions.Pagination;
 using MiasoftNanus.PhoneBook.Domain.Agendas.Entities;
 
 namespace MiasoftNanus.PhoneBook.Domain.Agendas.Repositories;
@@ -27,6 +28,17 @@ public interface IAgendaRepository : IGenericRepository<Agenda, Guid>
     /// <param name="cancellationToken">A token to observe while waiting for the task to complete.</param>
     /// <returns>The agendas with their details.</returns>
     Task<ICollection<Agenda>> GetAllWithDetailsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Retrieves one page of agendas, ordered by full name and then by identifier, with their workstation, location,
+    /// and creator user loaded. The result is not tracked.
+    /// </summary>
+    /// <param name="pageRequest">The page to retrieve.</param>
+    /// <param name="cancellationToken">A token to observe while waiting for the task to complete.</param>
+    /// <returns>The page of agendas with their details. It has no items when the page does not exist.</returns>
+    Task<PagedResult<Agenda>> GetPagedWithDetailsAsync(
+        PageRequest pageRequest,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Loads the workstation, location, and creator user of a tracked agenda, skipping the ones already loaded.

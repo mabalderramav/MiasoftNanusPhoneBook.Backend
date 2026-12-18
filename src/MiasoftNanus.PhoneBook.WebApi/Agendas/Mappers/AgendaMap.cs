@@ -32,11 +32,6 @@ public static class AgendaMap
         );
     }
 
-    public static IEnumerable<AgendaDto> ToDto(this IEnumerable<Agenda> agendas)
-    {
-        return agendas.Select(agenda => agenda.ToDto());
-    }
-
     public static Result<Agenda> ToEntity(this CreateUpdateAgendaDto createUpdateAgendaDto)
     {
         return Agenda.Create(new AgendaCreationData

@@ -79,7 +79,7 @@ GET {{baseUrl}}/openapi/v1.json
 ### Create location
 < {%
     client.global.set("mn61Run", Date.now().toString(36));
-    ["locationId", "workAreaId", "workstationId", "profileId", "userId", "agendaId"].forEach(function (name) {
+    ["locationId", "workAreaId", "workstationId", "profileId", "userId", "agendaId", "secondAgendaId", "firstPageAgendaId"].forEach(function (name) {
         client.global.clear(name);
     });
 %}
@@ -425,13 +425,98 @@ Content-Type: application/json
     });
 %}
 
-### List agendas
-GET {{baseUrl}}/api/v1/agendas/
+### Create second agenda
+POST {{baseUrl}}/api/v1/agendas/
+Content-Type: application/json
+
+{
+  "code": "MN62-A-{{mn61Run}}",
+  "fullName": "AA MN-62 agenda",
+  "email": "mn62-agenda-{{mn61Run}}@example.com",
+  "enabled": true,
+  "imagePath": null,
+  "directLine": null,
+  "internal": "6200",
+  "corporate": null,
+  "directAccess": null,
+  "workstationId": "{{workstationId}}",
+  "locationId": "{{locationId}}",
+  "userIdCreated": "{{userId}}"
+}
 
 > {%
-    client.test("List agendas (200)", function () {
+    client.test("Create second agenda (201)", function () {
+        client.assert(response.status === 201, "Expected 201, got " + response.status);
+        client.global.set("secondAgendaId", response.body.id);
+    });
+%}
+
+### List agendas
+GET {{baseUrl}}/api/v1/agendas/?page=1&pageSize=100
+
+> {%
+    client.test("List agendas ordered by full name (200)", function () {
         client.assert(response.status === 200, "Expected 200, got " + response.status);
-        client.assert(Array.isArray(response.body) && response.body.some(item => item.id === client.global.get("agendaId")), "Expected the created agenda in the list");
+        const ids = response.body.data.map(item => item.id);
+        const first = ids.indexOf(client.global.get("agendaId"));
+        const second = ids.indexOf(client.global.get("secondAgendaId"));
+        client.assert(first >= 0 && second >= 0, "Expected both created agendas in the list");
+        client.assert(second < first, "Expected the agendas ordered by full name");
+    });
+%}
+
+### List first page of agendas
+GET {{baseUrl}}/api/v1/agendas/?page=1&pageSize=1
+
+> {%
+    client.test("List first page of agendas (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(response.body.data.length === 1, "Expected one agenda on the page");
+        client.assert(response.body.page === 1 && response.body.pageSize === 1, "Expected the requested page and page size");
+        client.assert(response.body.totalRecords >= 2 && response.body.totalPages === response.body.totalRecords, "Expected one page per record");
+        client.global.set("firstPageAgendaId", response.body.data[0].id);
+    });
+%}
+
+### List second page of agendas
+GET {{baseUrl}}/api/v1/agendas/?page=2&pageSize=1
+
+> {%
+    client.test("List second page of agendas (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(response.body.page === 2 && response.body.data.length === 1, "Expected one agenda on page 2");
+        client.assert(response.body.data[0].id !== client.global.get("firstPageAgendaId"), "Expected a different agenda on each page");
+    });
+%}
+
+### List agendas with out-of-range values
+GET {{baseUrl}}/api/v1/agendas/?page=0&pageSize=1000
+
+> {%
+    client.test("List agendas with out-of-range values (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(response.body.page === 1 && response.body.pageSize === 100, "Expected the adjusted page and page size");
+    });
+%}
+
+### List agendas past the last page
+GET {{baseUrl}}/api/v1/agendas/?page=2147483647&pageSize=100
+
+> {%
+    client.test("List agendas past the last page (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(response.body.data.length === 0 && response.body.totalRecords >= 1, "Expected an empty page with the total");
+    });
+%}
+
+### Delete second agenda
+# @no-log
+DELETE {{baseUrl}}/api/v1/agendas/{{secondAgendaId}}
+X-Api-Key: {{adminApiKey}}
+
+> {%
+    client.test("Delete second agenda (204)", function () {
+        client.assert(response.status === 204, "Expected 204, got " + response.status);
     });
 %}
 
