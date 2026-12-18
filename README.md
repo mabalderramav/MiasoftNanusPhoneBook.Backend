@@ -84,6 +84,7 @@ The core of the system. Pure C#, no external dependencies.
 - **One folder per aggregate** (`Agendas`, `Locations`, `Profiles`, `Users`, `WorkAreas`, `Workstations`), each with:
   - `Entities/` – the aggregate with private setters and factory methods (`Create`, `Update`, `Patch`)
   - `Errors/` – the typed errors of the aggregate (e.g. `AgendaErrors.PhotoNotFound`)
+  - `Queries/` – search, filters and order of a list (`AgendaListCriteria`, `AgendaSortField`; only in `Agendas`)
   - `Repositories/` – repository interfaces
   - `Services/` – service interfaces
   - `Events/` – domain events (e.g. `AgendaCreatedDomainEvent`, `UserCreatedDomainEvent`)
@@ -120,6 +121,7 @@ Technical implementations of the Domain and Application contracts.
 - **Per aggregate**: `<Aggregate>Configuration` (EF Core entity mapping) and `<Aggregate>Repository`.
 - **`Shared/Repositories/CrudRepository`** – generic base repository.
 - **`Shared/Repositories/PaginationQueryableExtensions`** – runs an ordered query for one page and its total count.
+- **`Shared/Repositories/SortingQueryableExtensions`** – orders a query by a key, ascending or descending.
 - **`Abstractions/`**:
   - `Security/PasswordHasher` – hashes passwords with ASP.NET Core Identity's hasher
   - `Storage/LocalFileStorage` + `FileStorageOptions` – saves files with generated names, and refuses paths
@@ -314,7 +316,7 @@ Same CRUD shape for each resource: `/profiles`, `/locations`, `/work-areas`, `/w
 
 | Verb   | Route                  | Description                                                                  |
 |--------|------------------------|------------------------------------------------------------------------------|
-| GET    | `/agendas?page=1&pageSize=10` | List by page, ordered by full name (max 100 per page), with embedded workstation, location and creator |
+| GET    | `/agendas?page=1&pageSize=10` | List by page (max 100 per page), with embedded workstation, location and creator. See the optional parameters below |
 | GET    | `/agendas/{id}`        | Get by id                                                                    |
 | POST   | `/agendas`             | Create                                                                       |
 | PUT    | `/agendas/{id}`        | Full update                                                                  |
@@ -323,6 +325,16 @@ Same CRUD shape for each resource: `/profiles`, `/locations`, `/work-areas`, `/w
 | PUT    | `/agendas/{id}/photo`  | Upload / replace photo (`multipart/form-data`; `.jpg`, `.jpeg`, `.png`, `.webp`; max 2 MB) |
 | GET    | `/agendas/{id}/photo`  | Download the photo                                                           |
 | DELETE | `/agendas/{id}/photo`  | Delete the photo                                                             |
+
+Optional parameters of `GET /agendas`. Filters are combined with AND:
+
+| Parameter    | Description                                                                                    |
+|--------------|------------------------------------------------------------------------------------------------|
+| `search`     | Text to find, ignoring case, in the code, full name, email, phone numbers, workstation name and code, location code and creator user name |
+| `enabled`    | `true` or `false`                                                                              |
+| `locationId` | Id of a location                                                                               |
+| `sortBy`     | `fullName` (default), `code`, `directLine`, `internal`, `corporate`, `directAccess`, `workstation`, `location`, `enabled` or `userCreated`. Any other value returns `400` |
+| `descending` | `true` to reverse the order (default `false`)                                                  |
 
 Example:
 

@@ -54,6 +54,12 @@ public static class AgendaErrors
         new Error("AgendaErrors.ImagePathCannotBeNullOrWhitespace", "Image path cannot be null or whitespace."
         );
 
+    public static Error InvalidSortField =>
+        new Error("AgendaErrors.InvalidSortField",
+            "The sort field is not valid. Use fullName, code, directLine, internal, corporate, directAccess, " +
+            "workstation, location, enabled or userCreated."
+        );
+
     public static Error PhotoNotFound =>
         new Error("AgendaErrors.PhotoNotFound", "The agenda does not have a photo."
         );

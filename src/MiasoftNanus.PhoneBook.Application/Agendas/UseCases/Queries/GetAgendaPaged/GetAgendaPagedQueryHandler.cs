@@ -16,7 +16,8 @@ public sealed class GetAgendaPagedQueryHandler(IAgendaRepository agendaRepositor
         GetAgendaPagedQuery query,
         CancellationToken cancellationToken = default)
     {
-        var agendas = await agendaRepository.GetPagedWithDetailsAsync(query.PageRequest, cancellationToken);
+        var agendas = await agendaRepository.GetPagedWithDetailsAsync(
+            query.Criteria, query.PageRequest, cancellationToken);
         return Result.Success(agendas);
     }
 }

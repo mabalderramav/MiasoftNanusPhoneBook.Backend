@@ -2,6 +2,7 @@ using MiasoftNanus.PhoneBook.Domain.Abstractions;
 using MiasoftNanus.PhoneBook.Domain.Abstractions.Pagination;
 using MiasoftNanus.PhoneBook.Domain.Abstractions.Services;
 using MiasoftNanus.PhoneBook.Domain.Agendas.Entities;
+using MiasoftNanus.PhoneBook.Domain.Agendas.Queries;
 
 namespace MiasoftNanus.PhoneBook.Domain.Agendas.Services;
 
@@ -11,12 +12,14 @@ namespace MiasoftNanus.PhoneBook.Domain.Agendas.Services;
 public interface IAgendaService : ICrudService<Agenda, Guid>
 {
     /// <summary>
-    /// Asynchronously retrieves one page of agendas.
+    /// Asynchronously retrieves one page of the agendas that match the criteria.
     /// </summary>
+    /// <param name="criteria">The search, filters and order to apply.</param>
     /// <param name="pageRequest">The page to retrieve.</param>
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
     /// <returns>A result containing the page of agendas. It has no items when the page does not exist.</returns>
     Task<Result<PagedResult<Agenda>>> GetPagedAsync(
+        AgendaListCriteria criteria,
         PageRequest pageRequest,
         CancellationToken cancellationToken = default);
 

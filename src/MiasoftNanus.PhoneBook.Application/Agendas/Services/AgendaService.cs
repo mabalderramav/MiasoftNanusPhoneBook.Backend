@@ -13,6 +13,7 @@ using MiasoftNanus.PhoneBook.Application.Agendas.UseCases.Queries.GetPhotoAgenda
 using MiasoftNanus.PhoneBook.Domain.Abstractions;
 using MiasoftNanus.PhoneBook.Domain.Abstractions.Pagination;
 using MiasoftNanus.PhoneBook.Domain.Agendas.Entities;
+using MiasoftNanus.PhoneBook.Domain.Agendas.Queries;
 using MiasoftNanus.PhoneBook.Domain.Agendas.Services;
 
 namespace MiasoftNanus.PhoneBook.Application.Agendas.Services;
@@ -74,10 +75,11 @@ public class AgendaService(IDispatcher dispatcher)
     }
 
     public Task<Result<PagedResult<Agenda>>> GetPagedAsync(
+        AgendaListCriteria criteria,
         PageRequest pageRequest,
         CancellationToken cancellationToken = default)
     {
-        return Dispatcher.SendQueryAsync(new GetAgendaPagedQuery(pageRequest), cancellationToken);
+        return Dispatcher.SendQueryAsync(new GetAgendaPagedQuery(criteria, pageRequest), cancellationToken);
     }
 
     public Task<Result<Agenda>> PatchAsync(Guid id, AgendaPatchData data, CancellationToken cancellationToken = default)

@@ -509,6 +509,58 @@ GET {{baseUrl}}/api/v1/agendas/?page=2147483647&pageSize=100
     });
 %}
 
+### Search agendas
+GET {{baseUrl}}/api/v1/agendas/?search={{mn61Run}}&sortBy=code
+
+> {%
+    client.test("Search agendas sorted by code (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(response.body.totalRecords === 2, "Expected only the two created agendas");
+        client.assert(response.body.data[0].id === client.global.get("agendaId"), "Expected the agendas ordered by code");
+    });
+%}
+
+### Search agendas with a wildcard character
+GET {{baseUrl}}/api/v1/agendas/?search={{mn61Run}}%25
+
+> {%
+    client.test("Search agendas with a wildcard character (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(response.body.totalRecords === 0, "Expected % to be searched as text");
+    });
+%}
+
+### Filter agendas by location in descending order
+GET {{baseUrl}}/api/v1/agendas/?locationId={{locationId}}&enabled=true&descending=true
+
+> {%
+    client.test("Filter agendas by location in descending order (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(response.body.totalRecords === 2, "Expected the two agendas of the created location");
+        client.assert(response.body.data[0].id === client.global.get("agendaId"), "Expected the full names in descending order");
+    });
+%}
+
+### Filter disabled agendas
+GET {{baseUrl}}/api/v1/agendas/?locationId={{locationId}}&enabled=false
+
+> {%
+    client.test("Filter disabled agendas (200)", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(response.body.data.length === 0, "Expected no disabled agendas in the created location");
+    });
+%}
+
+### Reject an unknown sort field
+GET {{baseUrl}}/api/v1/agendas/?sortBy=unknown
+
+> {%
+    client.test("Reject an unknown sort field (400)", function () {
+        client.assert(response.status === 400, "Expected 400, got " + response.status);
+        client.assert(response.body.title === "AgendaErrors.InvalidSortField", "Expected the sort field error");
+    });
+%}
+
 ### Delete second agenda
 # @no-log
 DELETE {{baseUrl}}/api/v1/agendas/{{secondAgendaId}}
