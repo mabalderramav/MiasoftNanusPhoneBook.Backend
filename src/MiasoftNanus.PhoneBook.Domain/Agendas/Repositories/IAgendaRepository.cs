@@ -1,6 +1,7 @@
 using MiasoftNanus.PhoneBook.Domain.Abstractions;
 using MiasoftNanus.PhoneBook.Domain.Abstractions.Pagination;
 using MiasoftNanus.PhoneBook.Domain.Agendas.Entities;
+using MiasoftNanus.PhoneBook.Domain.Agendas.Queries;
 
 namespace MiasoftNanus.PhoneBook.Domain.Agendas.Repositories;
 
@@ -30,13 +31,16 @@ public interface IAgendaRepository : IGenericRepository<Agenda, Guid>
     Task<ICollection<Agenda>> GetAllWithDetailsAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Retrieves one page of agendas, ordered by full name and then by identifier, with their workstation, location,
-    /// and creator user loaded. The result is not tracked.
+    /// Retrieves one page of the agendas that match the criteria, with their workstation, location, and creator user
+    /// loaded. Agendas with the same sort value are ordered by full name and then by identifier. The result is not
+    /// tracked.
     /// </summary>
+    /// <param name="criteria">The search, filters and order to apply.</param>
     /// <param name="pageRequest">The page to retrieve.</param>
     /// <param name="cancellationToken">A token to observe while waiting for the task to complete.</param>
     /// <returns>The page of agendas with their details. It has no items when the page does not exist.</returns>
     Task<PagedResult<Agenda>> GetPagedWithDetailsAsync(
+        AgendaListCriteria criteria,
         PageRequest pageRequest,
         CancellationToken cancellationToken = default);
 

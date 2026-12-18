@@ -107,6 +107,9 @@ Dependencies point inward: `WebApi → Infrastructure → Application → Domain
   Do not return raw `Error` objects.
 - Paged lists take `int? page, int? pageSize` and return `PagedResponseDto<TDto>`, mapped with `ToPagedDto(...)`. An
   empty page is `200`, not `404`. Only `GET /api/v1/agendas` is paged so far. Use it as the reference (spec: `MN-62`).
+- Search, filters and sorting of a paged list go in a `<Aggregate>ListCriteria` (Domain, `Queries/`), and the repository
+  applies them. The query string goes in a request DTO used with `[AsParameters]`, with camelCase names set by
+  `[property: FromQuery(Name = "...")]`. `GET /api/v1/agendas` is the reference (spec: `MN-101`).
 - DTOs go in `Dtos/`. Mapping is done with hand-written extension methods in `Mappers/` (`ToDto()`,
   `ToEntity()`, ...). There is no AutoMapper.
 - Cross-cutting setup goes in `Extensions/App*BuilderExtensions.cs` and is called from `Program.cs`. Keep

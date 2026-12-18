@@ -30,9 +30,13 @@ public static class AgendaEndpoints
             .WithTags("Agendas")
             .WithDescription("Endpoints for managing agendas and their photos.");
         agendaGroup.MapGet("/", GetAgendaAll)
-            .WithSummary("Get agendas by page")
+            .WithSummary("Search, filter and sort agendas by page")
             .WithDescription(
-                "Gets one page of agendas ordered by full name, with the total number of records and pages. " +
+                "Gets one page of agendas, with the total number of matching records and pages. Filters are combined " +
+                "with AND. 'search' finds text, ignoring case, in the code, full name, email, phone numbers, " +
+                "workstation name and code, location code and creator user name. 'sortBy' accepts " +
+                "fullName (default), code, directLine, internal, corporate, directAccess, workstation, location, " +
+                "enabled or userCreated; any other value returns 400. " +
                 $"'page' starts at {PageRequest.DefaultPage} (default). 'pageSize' defaults to " +
                 $"{PageRequest.DefaultPageSize}, with a maximum of {PageRequest.MaxPageSize}. Out-of-range values " +
                 "are adjusted, and a page past the last one returns an empty 'data' array.")
@@ -97,12 +101,16 @@ public static class AgendaEndpoints
     }
 
     private static async Task<IResult> GetAgendaAll(
-        int? page,
-        int? pageSize,
+        [AsParameters] AgendaListRequestDto request,
         IAgendaService agendaService,
         CancellationToken cancellationToken)
     {
-        var result = await agendaService.GetPagedAsync(PageRequest.Create(page, pageSize), cancellationToken);
+        var criteriaResult = request.ToCriteria();
+        if (criteriaResult.IsFailure)
+            return TypedResults.BadRequest(ProblemDetailsHelper.CreateBadRequestProblemDetails(criteriaResult));
+
+        var result = await agendaService.GetPagedAsync(
+            criteriaResult.Value, PageRequest.Create(request.Page, request.PageSize), cancellationToken);
         if (result.IsFailure)
             return TypedResults.BadRequest(ProblemDetailsHelper.CreateBadRequestProblemDetails(result));
 

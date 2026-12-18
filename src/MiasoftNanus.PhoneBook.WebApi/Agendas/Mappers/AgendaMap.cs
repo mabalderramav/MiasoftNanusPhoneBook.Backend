@@ -1,5 +1,6 @@
 using MiasoftNanus.PhoneBook.Domain.Abstractions;
 using MiasoftNanus.PhoneBook.Domain.Agendas.Entities;
+using MiasoftNanus.PhoneBook.Domain.Agendas.Queries;
 using MiasoftNanus.PhoneBook.WebApi.Agendas.Dtos;
 using MiasoftNanus.PhoneBook.WebApi.Locations.Mappers;
 using MiasoftNanus.PhoneBook.WebApi.Users.Mappers;
@@ -49,6 +50,12 @@ public static class AgendaMap
             LocationId = createUpdateAgendaDto.LocationId,
             UserIdCreated = createUpdateAgendaDto.UserIdCreated
         });
+    }
+
+    public static Result<AgendaListCriteria> ToCriteria(this AgendaListRequestDto request)
+    {
+        return AgendaListCriteria.Create(
+            request.Search, request.Enabled, request.LocationId, request.SortBy, request.Descending);
     }
 
     public static AgendaPatchData ToAgendaPatchData(this PatchAgendaDto patchAgendaDto)
